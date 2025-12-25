@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>मेरा ब्लॉग — Home</title>
+    <style>
+        :root{ --bg:#ffffff; --muted:#6b7280; --accent:#2563eb; --card:#f8fafc }
+        *{box-sizing:border-box}
+        body{font-family:system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial; margin:0; background:var(--bg); color:#0f172a}
+        header{background:linear-gradient(90deg,#eef2ff,#f8fafc);padding:32px 20px;text-align:center;border-bottom:1px solid #e6edf3}
+        .container{max-width:900px;margin:0 auto;padding:24px}
+        h1{margin:0 0 8px;font-size:28px}
+        p.lead{margin:0;color:var(--muted)}
+        nav{margin-top:12px}
+        nav a{margin:0 8px;color:var(--accent);text-decoration:none;font-weight:600}
+        .hero{display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;padding:28px 0}
+        .search{width:100%;max-width:560px;display:flex;gap:8px}
+        .search input{flex:1;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px}
+        .posts{display:grid;grid-template-columns:1fr;gap:14px;margin-top:20px}
+        .post{background:var(--card);border:1px solid #e6eef6;padding:16px;border-radius:10px}
+        .post h2{margin:0 0 6px;font-size:18px}
+        .meta{color:var(--muted);font-size:13px;margin-bottom:8px}
+        footer{border-top:1px solid #e6edf3;padding:18px 20px;margin-top:28px;text-align:center;color:var(--muted)}
+        @media(min-width:700px){.posts{grid-template-columns:1fr 1fr}}
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>मेरा ब्लॉग</h1>
+            <p class="lead">कहानियाँ, टेक टिप्स और व्यक्तिगत नोट्स — सरल और स्पष्ट।</p>
+            <nav>
+                <a href="/">होम</a>
+                <a href="/about.html">About</a>
+                <a href="/posts/">Posts</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="hero">
+            <h2>नवीनतम पोस्ट</h2>
+            <div class="search">
+                <input type="search" placeholder="खोजें — पोस्ट का शीर्षक या टैग लिखें">
+                <button onclick="alert('Simple static demo — implement search with JavaScript or server later')">Search</button>
+            </div>
+        </section>
+
+        <section class="posts" aria-label="Blog posts">
+            <article class="post">
+                <h2><a href="/posts/welcome.html">स्वागत है — मेरा पहला पोस्ट</a></h2>
+                <div class="meta">25 दिसम्बर 2025 • हिन्दी</div>
+                <p>यह पहला पोस्ट है — यहाँ मैं अपने विचार, ट्यूटोरियल और प्रोजेक्ट अपडेट साझा करूँगा।</p>
+            </article>
+
+            <article class="post">
+                <h2><a href="/posts/how-i-built-this.html">मैंने यह वेबसाइट कैसे बनाई</a></h2>
+                <div class="meta">24 दिसम्बर 2025 • निर्देश</div>
+                <p>एक छोटी गाइड जो बताती है कि कैसे एक सरल स्टैटिक ब्लॉग बनाएं और उसे GitHub Pages पर होस्ट करें।</p>
+            </article>
+
+            <!-- Add more posts: create files in /posts/ and link them here -->
+        </section>
+
+        <section style="margin-top:24px">
+            <h3>शुरू करने के लिए</h3>
+            <ul>
+                <li>नई पोस्ट जोड़ने के लिए, <code>/posts/</code> में एक नया HTML फ़ाइल बनाएँ और यहाँ लिंक जोड़ें।</li>
+                <li>स्टाइल अलग रखना चाहें तो <code>styles.css</code> बनाएँ और <code>&lt;link&gt;</code> के साथ जोड़ें।</li>
+                <li>GitHub Pages सक्रिय करें: repo सेटिंग्स → Pages → main branch चुने।</li>
+            </ul>
+        </section>
+
+    </main>
+
+    <footer>
+        <div class="container">
+            <div>Contact: <a href="mailto:your@email.com">your@email.com</a> • <a href="https://github.com/anujmaithil/myblog">Source</a></div>
+            <div style="margin-top:8px;font-size:13px;color:var(--muted)">Language: हिन्दी (change <code>lang</code> in <code>index.html</code> to <code>en</code> for English)</div>
+        </div>
+    </footer>
+</body>
+</html>
