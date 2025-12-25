@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin — My Blog</title>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;margin:0;background:#f8fafc;color:#0f172a}
+    .wrap{max-width:980px;margin:20px auto;padding:18px}
+    header{display:flex;justify-content:space-between;align-items:center}
+    h1{margin:0}
+    .card{background:#fff;border:1px solid #e6eef6;padding:12px;border-radius:8px;margin-top:12px}
+    label{display:block;margin:8px 0 4px}
+    input[type=text],textarea,select{width:100%;padding:8px;border:1px solid #d1d5db;border-radius:6px}
+    button{padding:8px 12px;border-radius:6px;border:0;background:#2563eb;color:#fff;cursor:pointer}
+    .muted{color:#6b7280;font-size:13px}
+    .posts-list{margin-top:12px}
+    .post-row{display:flex;justify-content:space-between;align-items:center;padding:8px;border-bottom:1px solid #f1f5f9}
+    .post-row a{color:#0f172a;text-decoration:none}
+    .controls{display:flex;gap:8px}
+    .danger{background:#ef4444}
+    .small{font-size:13px;color:#6b7280}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Admin</h1>
+      <div class="small">Manage posts — create, edit, delete (uses GitHub API)</div>
+    </header>
+
+    <section class="card">
+      <label for="token">GitHub Personal Access Token (store in local only)</label>
+      <input id="token" type="text" placeholder="Paste a GitHub PAT with repo scope (public_repo)" />
+      <div style="margin-top:8px;display:flex;gap:8px">
+        <button id="saveToken">Save token</button>
+        <button id="clearToken" style="background:#6b7280">Clear</button>
+      </div>
+      <div class="small" style="margin-top:8px">Token is stored in your browser's local storage and never sent to this site server. Keep it private.</div>
+    </section>
+
+    <section class="card" style="margin-top:12px">
+      <h2>New / Edit Post</h2>
+      <label>Title</label>
+      <input id="title" type="text" placeholder="Post title" />
+      <label>Slug (filename)</label>
+      <input id="slug" type="text" placeholder="my-first-post.html" />
+      <label>Body (Markdown)</label>
+      <textarea id="body" rows="10" placeholder="Write markdown here..."></textarea>
+      <div style="margin-top:8px;display:flex;gap:8px">
+        <button id="create">Create</button>
+        <button id="update" style="background:#f59e0b">Update</button>
+        <button id="delete" class="danger">Delete</button>
+      </div>
+      <div id="status" class="small muted" style="margin-top:8px"></div>
+    </section>
+
+    <section class="card">
+      <h2>Existing posts</h2>
+      <div id="posts" class="posts-list">Loading…</div>
+    </section>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script>
+    // Simple browser admin that creates/updates/deletes files under /posts using GitHub REST API
+    const owner = 'anujmaithil';
+    const repo = 'myblog';
+    const branch = 'main';
+
+    const tokenInput = document.getElementById('token');
+    const saveBtn = document.getElementById('saveToken');
+    const clearBtn = document.getElementById('clearToken');
+    const postsEl = document.getElementById('posts');
+    const statusEl = document.getElementById('status');
+
+    const titleEl = document.getElementById('title');
+    const slugEl = document.getElementById('slug');
+    const bodyEl = document.getElementById('body');
+    const createBtn = document.getElementById('create');
+    const updateBtn = document.getElementById('update');
+    const deleteBtn = document.getElementById('delete');
+
+    function setStatus(msg){ statusEl.textContent = msg }
+
+    function getToken(){ return localStorage.getItem('gh_token') || '' }
+    function saveTokenToStorage(v){ localStorage.setItem('gh_token', v) }
+    function clearTokenStorage(){ localStorage.removeItem('gh_token') }
+
+    saveBtn.onclick = ()=>{ const v = tokenInput.value.trim(); if(!v){ alert('Paste your token first'); return } saveTokenToStorage(v); setStatus('Token saved'); loadPosts(); }
+    clearBtn.onclick = ()=>{ tokenInput.value = ''; clearTokenStorage(); setStatus('Token cleared'); loadPosts(); }
+
+    // populate token field from storage
+    tokenInput.value = getToken();
+
+    async function apiListPosts(){
+      const url = `https://api.github.com/repos/${owner}/${repo}/contents/posts?ref=${branch}`;
+      const res = await fetch(url, {headers: {Accept:'application/vnd.github.v3+json'}});
+      if (!res.ok) throw new Error('Failed to list posts: ' + res.status);
+      return res.json();
+    }
+
+    async function apiGetFile(path){
+      const url = `https://api.github.com/repos/${owner}/${repo}/contents/${encodeURIComponent(path)}?ref=${branch}`;
+      const res = await fetch(url, {headers: {Accept:'application/vnd.github.v3+json'}});
+      if (!res.ok) throw new Error('Failed to get file: ' + res.status);
+      return res.json();
+    }
+
+    async function apiPutFile(path, contentBase64, message, sha){
+      const token = getToken();
+      if(!token) throw new Error('No token. Save a GitHub token first.');
+      const url = `https://api.github.com/repos/${owner}/${repo}/contents/${encodeURIComponent(path)}`;
+      const body = {message, content: contentBase64, branch};
+      if (sha) body.sha = sha;
+      const res = await fetch(url, {method:'PUT', headers:{Authorization:'token '+token, Accept:'application/vnd.github.v3+json', 'Content-Type':'application/json'}, body: JSON.stringify(body)});
+      const json = await res.json();
+      if (!res.ok) throw new Error((json && json.message) || 'Failed to create/update file');
+      return json;
+    }
+
+    async function apiDeleteFile(path, sha, message){
+      const token = getToken();
+      if(!token) throw new Error('No token. Save a GitHub token first.');
+      const url = `https://api.github.com/repos/${owner}/${repo}/contents/${encodeURIComponent(path)}`;
+      const body = {message, sha, branch};
+      const res = await fetch(url, {method:'DELETE', headers:{Authorization:'token '+token, Accept:'application/vnd.github.v3+json', 'Content-Type':'application/json'}, body: JSON.stringify(body)});
+      const json = await res.json();
+      if (!res.ok) throw new Error((json && json.message) || 'Failed to delete file');
+      return json;
+    }
+
+    function toBase64(str){ return btoa(unescape(encodeURIComponent(str))) }
+    function fromBase64(b64){ return decodeURIComponent(escape(atob(b64))) }
+
+    function slugify(s){ return s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'') + '.html' }
+
+    async function loadPosts(){
+      postsEl.innerHTML = 'Loading…';
+      try{
+        const list = await apiListPosts();
+        if(!Array.isArray(list) || list.length===0){ postsEl.innerHTML = '<div class="small">No posts yet.</div>'; return }
+        list.sort((a,b)=> b.name.localeCompare(a.name));
+        postsEl.innerHTML = '';
+        for(const f of list){
+          const row = document.createElement('div'); row.className='post-row';
+          const a = document.createElement('a'); a.href = '/posts/'+encodeURIComponent(f.name); a.target='_blank'; a.textContent = f.name;
+          const controls = document.createElement('div'); controls.className='controls';
+          const editBtn = document.createElement('button'); editBtn.textContent='Edit';
+          editBtn.onclick = async ()=>{ try{ setStatus('Loading...'); const file = await apiGetFile('posts/'+f.name); titleEl.value = f.name.replace(/\.html?$/i,'').replace(/[-_]/g,' '); slugEl.value = f.name; bodyEl.value = fromBase64(file.content); titleEl.focus(); setStatus('Loaded ' + f.name); }catch(e){ alert(e.message) } };
+          const delBtn = document.createElement('button'); delBtn.textContent='Delete'; delBtn.className='danger';
+          delBtn.onclick = async ()=>{ if(!confirm('Delete '+f.name+' ?')) return; try{ setStatus('Deleting...'); const file = await apiGetFile('posts/'+f.name); await apiDeleteFile('posts/'+f.name, file.sha, 'Delete post '+f.name); setStatus('Deleted ' + f.name); loadPosts(); }catch(e){ alert(e.message); setStatus('') } };
+          controls.appendChild(editBtn); controls.appendChild(delBtn);
+          row.appendChild(a); row.appendChild(controls);
+          postsEl.appendChild(row);
+        }
+      }catch(e){ postsEl.innerHTML = '<div class="small">Failed to load posts: '+e.message+'</div>' }
+    }
+
+    createBtn.onclick = async ()=>{
+      const title = titleEl.value.trim();
+      const slug = slugEl.value.trim() || slugify(title);
+      const body = bodyEl.value || '';
+      if(!title) { alert('Title required'); return }
+      const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title></head><body><main><h1>${escapeHtml(title)}</h1>${marked.parse(body)}</main></body></html>`;
+      try{
+        setStatus('Creating...');
+        await apiPutFile('posts/'+slug, toBase64(html), 'Create post '+slug);
+        setStatus('Created ' + slug);
+        loadPosts();
+      }catch(e){ alert(e.message); setStatus('') }
+    };
+
+    updateBtn.onclick = async ()=>{
+      const title = titleEl.value.trim();
+      const slug = slugEl.value.trim();
+      const body = bodyEl.value || '';
+      if(!slug) { alert('Slug (filename) required'); return }
+      try{
+        setStatus('Updating...');
+        const file = await apiGetFile('posts/'+slug);
+        const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title || slug)}</title></head><body><main><h1>${escapeHtml(title || slug)}</h1>${marked.parse(body)}</main></body></html>`;
+        await apiPutFile('posts/'+slug, toBase64(html), 'Update post '+slug, file.sha);
+        setStatus('Updated ' + slug);
+        loadPosts();
+      }catch(e){ alert(e.message); setStatus('') }
+    };
+
+    deleteBtn.onclick = async ()=>{
+      const slug = slugEl.value.trim();
+      if(!slug) { alert('Provide slug to delete'); return }
+      if(!confirm('Delete '+slug+' ?')) return;
+      try{
+        setStatus('Deleting...');
+        const file = await apiGetFile('posts/'+slug);
+        await apiDeleteFile('posts/'+slug, file.sha, 'Delete post '+slug);
+        setStatus('Deleted ' + slug);
+        loadPosts();
+      }catch(e){ alert(e.message); setStatus('') }
+    };
+
+    function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"})[c]) }
+
+    // initial load
+    loadPosts();
+  </script>
+</body>
+</html>
